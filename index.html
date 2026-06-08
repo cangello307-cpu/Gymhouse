@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Plan Inteligente - Fitness Tracker & Trophy</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --card-border: #30363d;
+            --text-color: #c9d1d9;
+            --text-secondary: #8b949e;
+            --accent: #1f6feb;
+            --status-none: #21262d;
+            --status-progress: #d4a373;
+            --status-success: #2ea043;
+            --status-fail: #da3633;
+            --gold: #f1e05a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            padding-bottom: 120px;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto 25px auto;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            color: #fff;
+            text-align: center;
+        }
+
+        .gamification-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #21262d;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid var(--card-border);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .trophy-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .trophy-icon {
+            font-size: 2.2rem;
+            filter: grayscale(100%);
+            transition: filter 0.5s ease, transform 0.3s;
+        }
+
+        .trophy-icon.unlocked {
+            filter: grayscale(0%);
+            transform: scale(1.15);
+            animation: pulseGold 2s infinite alternate;
+        }
+
+        .fitness-metrics-panel {
+            background: #161b22;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            align-items: center;
+        }
+
+        .metric-box h4 {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .metric-box p {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .weight-trend {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        .trend-up { color: var(--status-fail); }
+        .trend-down { color: var(--status-success); }
+        .trend-equal { color: var(--text-secondary); }
+
+        .penalty-warning {
+            display: none;
+            background: rgba(218, 54, 51, 0.15);
+            border: 1px solid var(--status-fail);
+            color: #ff7b72;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .survey-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(13, 17, 23, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .survey-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .survey-card h2 { margin-bottom: 15px; color: #fff; }
+        .survey-card p { color: var(--text-secondary); margin-bottom: 20px; font-size: 0.95rem; }
+        .survey-card input {
+            width: 100%;
+            padding: 12px;
+            background: #0d1117;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .survey-card button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .week-tracker {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .week-tracker { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        .day-status-box {
+            background-color: var(--status-none);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 10px 5px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--text-secondary);
+        }
+
+        .day-status-box.current-day { border: 2px solid #fff; color: #fff; }
+        .day-status-box.status-yellow { background-color: rgba(212, 163, 115, 0.2); border-color: var(--status-progress); color: var(--status-progress); }
+        .day-status-box.status-green { background-color: rgba(46, 160, 67, 0.2); border-color: var(--status-success); color: #56d364; }
+        .day-status-box.status-red { background-color: rgba(218, 54, 51, 0.2); border-color: var(--status-fail); color: #ff7b72; }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-container { grid-template-columns: 1fr; }
+        }
+
+        .routine-section {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .routine-section.active { display: grid; }
+
+        .rest-day-message {
+            display: none;
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        .exercise-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            min-height: 240px;
+        }
+
+        .exercise-card.penalized {
+            border-color: var(--status-fail) !important;
+            background: linear-gradient(180deg, var(--card-bg) 0%, rgba(218, 54, 51, 0.05) 100%);
+        }
+
+        .exercise-title { font-size: 1.2rem; color: #fff; font-weight: 600; }
+        .exercise-meta { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.4; }
+        
+        .series-container {
+            display: flex;
+            justify-content: space-between;
+            background: #0d1117;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--card-border);
+            margin: 5px 0;
+        }
+
+        .series-check {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .series-check input {
+            cursor: pointer;
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+        }
+
+        .exercise-tag {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: #21262d;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--card-border);
+            align-self: flex-start;
+        }
+
+        .btn-done {
+            background-color: #21262d;
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            width: 100%;
+            transition: all 0.2s;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .btn-done.ready-to-finish {
+            cursor: pointer;
+            opacity: 1;
+            background-color: #1f6feb;
+            color: #fff;
+            border-color: #388bfd;
+        }
+
+        .btn-done.completed {
+            cursor: pointer;
+            opacity: 1;
+            background-color: rgba(46, 160, 67, 0.15);
+            border-color: #2ea043;
+            color: #56d364;
+        }
+
+        .sidebar-panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .sidebar-title { font-size: 1rem; color: #fff; margin-bottom: 15px; font-weight: bold; text-transform: uppercase; }
+        
+        .timer-display-box {
+            background: #0d1117;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid var(--card-border);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .timer-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: bold;
+            margin-bottom: 3px;
+            letter-spacing: 1px;
+        }
+
+        .timer-display {
+            font-size: 3rem;
+            font-weight: bold;
+            font-family: monospace;
+            color: #fff;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .dynamic-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .btn-adjust {
+            background: #21262d;
+            border: 1px solid var(--card-border);
+            color: #fff;
+            font-size: 0.85rem;
+            padding: 6px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-adjust:hover { background: #30363d; }
+
+        .btn-skip {
+            width: 100%;
+            background: rgba(218, 54, 51, 0.1);
+            border: 1px solid var(--status-fail);
+            color: #ff7b72;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .btn-skip:hover { background: rgba(218, 54, 51, 0.2); }
+
+        .timer-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-timer {
+            background-color: #21262d;
+            color: #fff;
+            border: 1px solid var(--card-border);
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-timer.start { border-color: #58a6ff; color: #58a6ff; }
+        .btn-timer.stop { border-color: var(--status-fail); color: #ff7b72; }
+
+        .btn-reset-all {
+            background-color: #21262d;
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-top: 20px;
+        }
+
+        .notif-banner {
+            background: #1f6feb;
+            color: #fff;
+            padding: 10px;
+            text-align: center;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: none;
+        }
+
+        @keyframes pulseGold {
+            0% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(241,224,90,0.4)); }
+            100% { transform: scale(1.1); filter: drop-shadow(0 0 12px rgba(241,224,90,0.8)); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="notif-request-banner" class="notif-banner" onclick="requestNotificationPermission()">
+        🔔 Haz clic aquí para activar los recordatorios diarios de entrenamiento a las 9:00 PM
+    </div>
+
+    <div id="survey-modal" class="survey-overlay">
+        <div class="survey-card">
+            <h2 id="survey-title">Registro Físico</h2>
+            <p id="survey-desc">Ingresa los datos solicitados para adaptar las repeticiones de tu entrenamiento.</p>
+            <div id="survey-fields"></div>
+            <button onclick="submitSurvey()">Confirmar Datos</button>
+        </div>
+    </div>
+
+    <header>
+        <h1 id="current-day-title">Sincronizando...</h1>
+        
+        <div class="gamification-panel">
+            <div class="trophy-box">
+                <div id="trophy" class="trophy-icon">🏆</div>
+                <div>
+                    <div style="font-weight: bold; color: #fff;">Copa de Disciplina Semanal</div>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                        Objetivo: <span id="perfect-days-count" style="color: var(--gold); font-weight: bold;">0</span> de 6 días al 100%
+                    </div>
+                </div>
+            </div>
+            <div id="penalty-badge" class="penalty-warning">
+                ⚠️ PENALIZACIÓN ACTIVA POR SALTO DE DÍA (+20% Reps)
+            </div>
+        </div>
+
+        <div class="fitness-metrics-panel">
+            <div class="metric-box">
+                <h4>Estatura</h4>
+                <p id="view-height">-- cm</p>
+            </div>
+            <div class="metric-box">
+                <h4>Peso de Hoy</h4>
+                <p id="view-weight">-- lbs</p>
+            </div>
+            <div class="metric-box">
+                <h4>Variación Diaria</h4>
+                <div id="view-trend" class="trend-equal">Cargando...</div>
+            </div>
+        </div>
+        
+        <div class="week-tracker">
+            <div class="day-status-box" id="day-box-1">Lunes<br><span class="pct">0%</span></div>
+            <div class="day-status-box" id="day-box-2">Martes<br><span class="pct">0%</span></div>
+            <div class="day-status-box" id="day-box-3">Miércoles<br><span class="pct">0%</span></div>
+            <div class="day-status-box" id="day-box-4">Jueves<br><span class="pct">0%</span></div>
+            <div class="day-status-box" id="day-box-5">Viernes<br><span class="pct">0%</span></div>
+            <div class="day-status-box" id="day-box-6">Sábado<br><span class="pct">0%</span></div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="exercises-container">
+            
+            <div id="rest-day-view" class="rest-day-message">
+                <h2>¡Domingo de Descanso Semanal! 🛌</h2>
+                <div id="weekly-weight-report" style="margin-top: 20px; font-size: 1.1rem; padding: 15px; background: #21262d; border-radius: 8px;">
+                    Calculando balance...
+                </div>
+            </div>
+
+            <section id="routine-push" class="routine-section">
+                <div class="exercise-card" data-ex-id="ex-push-1">
+                    <div class="exercise-title">Fondos en paralelas (Dips)</div>
+                    <div class="exercise-meta" data-calc-type="calistenia" data-base="10">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Agarres medios de la torre</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-push-2">
+                    <div class="exercise-title">Press de pecho sentado</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Brazos del multigimnasio</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-push-3">
+                    <div class="exercise-title">Aperturas de pecho (Pec Deck)</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="15">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Máxima congestión en poleas</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-push-4">
+                    <div class="exercise-title">Flexiones de pecho</div>
+                    <div class="exercise-meta" data-calc-type="fallo" data-base="0">3 series al fallo</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Agarres acolchados del suelo</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-push-5">
+                    <div class="exercise-title">Press de hombros sentado</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Agarres superiores en máquina</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-push-6">
+                    <div class="exercise-title">Extensión de tríceps</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="15">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Polea alta con soga/barra</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+            </section>
+
+            <section id="routine-pull" class="routine-section">
+                <div class="exercise-card" data-ex-id="ex-pull-1">
+                    <div class="exercise-title">Dominadas (Pull-ups)</div>
+                    <div class="exercise-meta" data-calc-type="fallo" data-base="0">4 series al fallo</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Barra superior de la torre</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-pull-2">
+                    <div class="exercise-title">Jalón al pecho</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Polea alta del multigimnasio</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-pull-3">
+                    <div class="exercise-title">Remo sentado</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Polea baja fija</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-pull-4">
+                    <div class="exercise-title">Curl de bíceps en polea</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Aislamiento de brazos</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-pull-5">
+                    <div class="exercise-title">Elevaciones de piernas</div>
+                    <div class="exercise-meta" data-calc-type="calistenia" data-base="15">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Almohadillas de soporte lumbar</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+            </section>
+
+            <section id="routine-legs" class="routine-section">
+                <div class="exercise-card" data-ex-id="ex-legs-1">
+                    <div class="exercise-title">Sentadillas o búlgaras</div>
+                    <div class="exercise-meta" data-calc-type="calistenia" data-base="20">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Peso corporal puro</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-legs-2">
+                    <div class="exercise-title">Extensión de cuádriceps</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="15">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Rodillo frontal inferior</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-legs-3">
+                    <div class="exercise-title">Curl de pierna (Femoral)</div>
+                    <div class="exercise-meta" data-calc-type="polea" data-base="12">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Polea baja + tobillera integrada</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+                <div class="exercise-card" data-ex-id="ex-legs-4">
+                    <div class="exercise-title">Elevación de talones</div>
+                    <div class="exercise-meta" data-calc-type="calistenia" data-base="20">Calculando...</div>
+                    <div class="series-container">
+                        <label class="series-check">S1 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S2 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S3 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                        <label class="series-check">S4 <input type="checkbox" onchange="toggleSerie(this)"></label>
+                    </div>
+                    <span class="exercise-tag">Enfoque en pantorrillas</span>
+                    <button class="btn-done" onclick="completeExercise(this)">Completar Series</button>
+                </div>
+            </section>
+        </div>
+
+        <aside class="sidebar-panel">
+            <div class="sidebar-title">Control de Tiempos</div>
+            
+            <div class="timer-display-box">
+                <div class="timer-label" id="timer-state-label">Descanso entre series</div>
+                <div id="display" class="timer-display">00:20</div>
+                
+                <div class="dynamic-controls">
+                    <button class="btn-adjust" onclick="adjustTimer(5)">+5 seg</button>
+                    <button class="btn-adjust" onclick="adjustTimer(-5)">-5 seg</button>
+                </div>
+                <button class="btn-skip" onclick="skipTimer()">Saltar Descanso ⏭️</button>
+            </div>
+
+            <div class="timer-controls">
+                <button class="btn-timer start" onclick="startTimer()">Iniciar</button>
+                <button class="btn-timer stop" onclick="resetTimer(currentTimerDefault)">Detener</button>
+            </div>
+            <button class="btn-reset-all" onclick="resetEntireWeek()">Reiniciar Historial y Copa</button>
+        </aside>
+    </main>
+
+    <script>
+        const daysMapping = {
+            1: { name: "Lunes", section: "routine-push" },
+            2: { name: "Martes", section: "routine-pull" },
+            3: { name: "Miércoles", section: "routine-legs" },
+            4: { name: "Jueves", section: "routine-push" },
+            5: { name: "Viernes", section: "routine-pull" },
+            6: { name: "Sábado", section: "routine-legs" }
+        };
+
+        let db = {
+            height: null, 
+            lastCheckedDayNumber: null,
+            weightHistory: {},
+            daysData: {
+                1: { percentage: 0, status: "none", completedIds: [] },
+                2: { percentage: 0, status: "none", completedIds: [] },
+                3: { percentage: 0, status: "none", completedIds: [] },
+                4: { percentage: 0, status: "none", completedIds: [] },
+                5: { percentage: 0, status: "none", completedIds: [] },
+                6: { percentage: 0, status: "none", completedIds: [] }
+            },
+            nextSessionPenalized: false
+        };
+
+        let currentDayNum = new Date().getDay();
+        
+        let countdown; 
+        let timeLeft = 20; 
+        let isRunning = false;
+        let currentTimerDefault = 20; 
+        const display = document.getElementById('display');
+        const stateLabel = document.getElementById('timer-state-label');
+
+        function initApp() {
+            loadFromStorage();
+            checkNotificationStatus();
+            
+            if (db.lastCheckedDayNumber !== null && db.lastCheckedDayNumber !== currentDayNum) {
+                let checkDay = db.lastCheckedDayNumber;
+                while (checkDay !== currentDayNum) {
+                    if (checkDay >= 1 && checkDay <= 6) {
+                        let lastDayState = db.daysData[checkDay];
+                        if (lastDayState.percentage < 100) {
+                            lastDayState.status = "fail";
+                            db.nextSessionPenalized = true; 
+                        }
+                    }
+                    checkDay = (checkDay + 1) % 7;
+                }
+            }
+            db.lastCheckedDayNumber = currentDayNum;
+            saveToStorage();
+            checkSurveyStatus();
+            initDaily9PMLoop();
+        }
+
+        /* SISTEMA DE NOTIFICACIONES ADAPTATIVO DIARIO (9:00 PM) */
+        function checkNotificationStatus() {
+            if (!("Notification" in window)) return;
+            
+            const banner = document.getElementById('notif-request-banner');
+            if (Notification.permission === "default") {
+                banner.style.display = "block";
+            } else {
+                banner.style.display = "none";
+            }
+        }
+
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) return;
+            
+            Notification.requestPermission().then(permission => {
+                checkNotificationStatus();
+                if (permission === "granted") {
+                    new Notification("¡Todo listo!", { body: "Recibirás tu recordatorio diario a las 9:00 PM.", silent: false });
+                }
+            });
+        }
+
+        function initDaily9PMLoop() {
+            function checkTimeAndNotify() {
+                const now = new Date();
+                // Si la hora actual coincide exactamente con las 9:00 PM (21 horas, 00 minutos)
+                if (now.getHours() === 21 && now.getMinutes() === 0) {
+                    // Evitar múltiples disparos dentro del mismo minuto guardando la estampa en localStorage
+                    const lastNotifDate = localStorage.getItem('last9PMNotifDate');
+                    const todayString = now.toDateString();
+
+                    if (lastNotifDate !== todayString) {
+                        localStorage.setItem('last9PMNotifDate', todayString);
+                        trigger9PMNotification();
+                    }
+                }
+            }
+
+            // Monitoreo constante en segundo plano mientras la app está abierta
+            setInterval(checkTimeAndNotify, 30000); // Revisa cada 30 segundos
+            checkTimeAndNotify(); 
+        }
+
+        function trigger9PMNotification() {
+            if ("Notification" in window && Notification.permission === "granted") {
+                navigator.serviceWorker.ready.then(registration => {
+                    registration.showNotification("A entrenar", {
+                        body: "Es hora de completar tus series de hoy. ¡No rompas la racha! 🔥💪",
+                        icon: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=100&auto=format&fit=crop",
+                        tag: "daily-workout",
+                        renotify: true
+                    });
+                }).catch(() => {
+                    // Fallback directo por si no se despliega vía Service Worker o HTTPS estricto local
+                    new Notification("A entrenar", {
+                        body: "Es hora de completar tus series de hoy. ¡No rompas la racha! 🔥💪",
+                        tag: "daily-workout"
+                    });
+                });
+            }
+        }
+
+        function checkSurveyStatus() {
+            const modal = document.getElementById('survey-modal');
+            const fieldsContainer = document.getElementById('survey-fields');
+            fieldsContainer.innerHTML = "";
+
+            if (!db.height) {
+                document.getElementById('survey-title').innerText = "Configuración Inicial";
+                document.getElementById('survey-desc').innerText = "Ingresa tu estatura por única vez para calibrar los algoritmos de ejercicio.";
+                fieldsContainer.innerHTML = `<input type="number" id="input-height" placeholder="Tu estatura en centímetros (ej: 175)" min="100" max="250" required>`;
+                modal.style.display = "flex";
+                return;
+            }
+
+            if (currentDayNum >= 1 && currentDayNum <= 6 && !db.weightHistory[currentDayNum]) {
+                document.getElementById('survey-title').innerText = `Control de peso - ${daysMapping[currentDayNum].name}`;
+                document.getElementById('survey-desc').innerText = "Por favor ingresa tu peso en libras registrado hoy antes de entrenar.";
+                fieldsContainer.innerHTML = `<input type="number" step="0.1" id="input-weight" placeholder="Peso actual en Libras (lbs)" min="50" max="500" required>`;
+                modal.style.display = "flex";
+                return;
+            }
+
+            modal.style.display = "none";
+            setupInterface();
+        }
+
+        function submitSurvey() {
+            const hInput = document.getElementById('input-height');
+            const wInput = document.getElementById('input-weight');
+
+            if (hInput) {
+                const val = parseInt(hInput.value);
+                if (!val || val < 100 || val > 250) { alert("Ingresa una estatura válida (100 - 250 cm)"); return; }
+                db.height = val;
+            }
+
+            if (wInput) {
+                const val = parseFloat(wInput.value);
+                if (!val || val < 50 || val > 500) { alert("Ingresa un peso válido (50 - 500 lbs)"); return; }
+                db.weightHistory[currentDayNum] = val;
+            }
+
+            saveToStorage();
+            checkSurveyStatus();
+        }
+
+        function setupInterface() {
+            document.getElementById('view-height').innerText = `${db.height} cm`;
+            let todayWeight = db.weightHistory[currentDayNum];
+            document.getElementById('view-weight').innerText = todayWeight ? `${todayWeight} lbs` : "-- lbs";
+
+            calculateDailyTrend();
+
+            document.querySelectorAll('.routine-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('rest-day-view').style.display = 'none';
+
+            if (currentDayNum === 0) {
+                document.getElementById('current-day-title').innerText = "Hoy: Domingo de Descanso";
+                document.getElementById('rest-day-view').style.display = 'block';
+                generateWeeklyReport();
+            } else {
+                const todayInfo = daysMapping[currentDayNum];
+                document.getElementById('current-day-title').innerText = `Hoy: Rutina de ${todayInfo.name}`;
+                const activeSection = document.getElementById(todayInfo.section);
+                activeSection.classList.add('active');
+
+                document.getElementById(`day-box-${currentDayNum}`).classList.add('current-day');
+
+                calculateAdaptiveReps(activeSection);
+
+                const currentSavedIds = db.daysData[currentDayNum].completedIds;
+                activeSection.querySelectorAll('.exercise-card').forEach(card => {
+                    const exId = card.getAttribute('data-ex-id');
+                    const btn = card.querySelector('.btn-done');
+                    const checkboxes = card.querySelectorAll('.series-container input[type="checkbox"]');
+                    
+                    if (currentSavedIds.includes(exId)) {
+                        btn.className = "btn-done completed";
+                        btn.innerText = "Listo ✓";
+                        checkboxes.forEach(cb => { cb.checked = true; cb.disabled = true; });
+                    } else {
+                        let allChecked = true;
+                        checkboxes.forEach(cb => { if(!cb.checked) allChecked = false; });
+                        if(allChecked && checkboxes.length > 0) {
+                            btn.className = "btn-done ready-to-finish";
+                        }
+                    }
+                });
+            }
+
+            let totalPerfectDays = 0;
+            for (let i = 1; i <= 6; i++) {
+                const box = document.getElementById(`day-box-${i}`);
+                const data = db.daysData[i];
+                box.querySelector('.pct').innerText = `${data.percentage}%`;
+                box.className = "day-status-box";
+                if (i === currentDayNum) box.classList.add('current-day');
+
+                if (data.status === "success") {
+                    box.classList.add('status-green');
+                    totalPerfectDays++;
+                } else if (data.status === "progress") {
+                    box.classList.add('status-yellow');
+                } else if (data.status === "fail") {
+                    box.classList.add('status-red');
+                }
+            }
+
+            document.getElementById('perfect-days-count').innerText = totalPerfectDays;
+            const trophy = document.getElementById('trophy');
+            if (totalPerfectDays === 6) {
+                trophy.classList.add('unlocked');
+            } else {
+                trophy.classList.remove('unlocked');
+            }
+
+            const badge = document.getElementById('penalty-badge');
+            if (db.nextSessionPenalized && currentDayNum !== 0) {
+                badge.style.display = 'block';
+                applyPenaltyVisualTexts();
+            } else {
+                badge.style.display = 'none';
+                restoreNormalVisualTexts();
+            }
+        }
+
+        function calculateDailyTrend() {
+            const trendElement = document.getElementById('view-trend');
+            if (currentDayNum === 0 || currentDayNum === 1) {
+                trendElement.innerText = "Inicio de semana";
+                trendElement.className = "weight-trend trend-equal";
+                return;
+            }
+
+            let pesoHoy = db.weightHistory[currentDayNum];
+            let pesoAyer = db.weightHistory[currentDayNum - 1];
+
+            if (pesoHoy && pesoAyer) {
+                let diff = pesoHoy - pesoAyer;
+                let pctChange = ((diff / pesoAyer) * 100).toFixed(2);
+
+                if (diff > 0) {
+                    trendElement.innerText = `Subiste +${diff.toFixed(1)} lbs (+${pctChange}%) desde ayer`;
+                    trendElement.className = "weight-trend trend-up";
+                } else if (diff < 0) {
+                    trendElement.innerText = `Bajaste ${diff.toFixed(1)} lbs (${pctChange}%) desde ayer`;
+                    trendElement.className = "weight-trend trend-down";
+                } else {
+                    trendElement.innerText = "Te mantienes en el mismo peso";
+                    trendElement.className = "weight-trend trend-equal";
+                }
+            } else {
+                trendElement.innerText = "Esperando pesos correlativos";
+                trendElement.className = "weight-trend trend-equal";
+            }
+        }
+
+        function calculateAdaptiveReps(activeSection) {
+            let pesoActual = db.weightHistory[currentDayNum] || 160;
+            let factorAjuste = pesoActual > 180 ? 1.2 : (pesoActual < 140 ? 0.9 : 1.0);
+
+            activeSection.querySelectorAll('.exercise-card').forEach(card => {
+                const type = card.querySelector('.exercise-meta').getAttribute('data-calc-type');
+                const base = parseInt(card.querySelector('.exercise-meta').getAttribute('data-base'));
+                const metaText = card.querySelector('.exercise-meta');
+                const exId = card.getAttribute('data-ex-id');
+
+                let repsCalculadas = Math.round(base * factorAjuste);
+
+                if (db.nextSessionPenalized && !db.daysData[currentDayNum].completedIds.includes(exId)) {
+                    repsCalculadas = Math.round(repsCalculadas * 1.2);
+                }
+
+                if (type === "calistenia") {
+                    metaText.innerText = `4 series x ${repsCalculadas} reps (Adaptado a tus ${Math.round(pesoActual)} lbs)`;
+                } else if (type === "polea") {
+                    metaText.innerText = `4 series x ${repsCalculadas} reps (Volumen adaptado)`;
+                } else if (type === "fallo") {
+                    metaText.innerText = (db.nextSessionPenalized && !db.daysData[currentDayNum].completedIds.includes(exId)) ? `3 series al fallo (+1 extra de castigo)` : `3 series al fallo absoluto`;
+                }
+            });
+        }
+
+        function toggleSerie(checkbox) {
+            if (currentDayNum === 0) return;
+            
+            const card = checkbox.closest('.exercise-card');
+            const btn = card.querySelector('.btn-done');
+            const checkboxes = card.querySelectorAll('.series-container input[type="checkbox"]');
+            
+            let allChecked = true;
+            checkboxes.forEach(cb => { if(!cb.checked) allChecked = false; });
+
+            if (allChecked) {
+                btn.className = "btn-done ready-to-finish";
+            } else {
+                btn.className = "btn-done";
+            }
+
+            if (checkbox.checked) {
+                triggerRest(20, "Descanso entre series");
+            }
+        }
+
+        function completeExercise(button) {
+            if (!button.classList.contains('ready-to-finish')) return;
+
+            const card = button.closest('.exercise-card');
+            const exId = card.getAttribute('data-ex-id');
+            const checkboxes = card.querySelectorAll('.series-container input[type="checkbox"]');
+            
+            button.className = "btn-done completed";
+            button.innerText = "Listo ✓";
+            checkboxes.forEach(cb => cb.disabled = true);
+
+            let dayData = db.daysData[currentDayNum];
+            if (!dayData.completedIds.includes(exId)) dayData.completedIds.push(exId);
+            card.classList.remove('penalized');
+
+            const totalExercises = document.getElementById(daysMapping[currentDayNum].section).querySelectorAll('.exercise-card').length;
+            dayData.percentage = Math.round((dayData.completedIds.length / totalExercises) * 100);
+
+            if (dayData.percentage === 100) {
+                dayData.status = "success";
+                db.nextSessionPenalized = false;
+            } else if (dayData.percentage > 0) {
+                dayData.status = "progress";
+            } else {
+                dayData.status = "none";
+            }
+
+            saveToStorage();
+            setupInterface();
+            
+            triggerRest(45, "Cambio de ejercicio");
+        }
+
+        function generateWeeklyReport() {
+            const reportBox = document.getElementById('weekly-weight-report');
+            let pesosValidos = Object.values(db.weightHistory).filter(v => v > 0);
+
+            if (pesosValidos.length >= 2) {
+                let llaves = Object.keys(db.weightHistory).map(Number).sort();
+                let primerPeso = db.weightHistory[llaves[0]];
+                let ultimoPeso = db.weightHistory[llaves[llaves.length - 1]];
+                let balanceTotal = ultimoPeso - primerPeso;
+
+                if (balanceTotal < 0) {
+                    reportBox.innerHTML = `🎉 <strong>¡Excelente Semana!</strong> Lograste perder un total neto de <span style="color:var(--status-success); font-size:1.4rem;">${Math.abs(balanceTotal).toFixed(1)} lbs</span> a lo largo de tus entrenamientos registrados.`;
+                } else if (balanceTotal > 0) {
+                    reportBox.innerHTML = `📈 <strong>Balance Semanal:</strong> Registraste un aumento de <span style="color:var(--status-fail); font-size:1.4rem;">+${balanceTotal.toFixed(1)} lbs</span>. ¡Mantén el enfoque en la alimentación!`;
+                } else {
+                    reportBox.innerHTML = `⚖️ <strong>Balance Semanal:</strong> Terminaste la semana exactamente con el mismo peso neto.`;
+                }
+            } else {
+                reportBox.innerHTML = "Faltan registros de peso suficientes en la semana para generar el reporte de pérdidas totales.";
+            }
+        }
+
+        function applyPenaltyVisualTexts() {
+            document.querySelectorAll('.routine-section.active .exercise-card').forEach(card => {
+                const exId = card.getAttribute('data-ex-id');
+                if (!db.daysData[currentDayNum].completedIds.includes(exId)) {
+                    card.classList.add('penalized');
+                }
+            });
+        }
+
+        function restoreNormalVisualTexts() {
+            document.querySelectorAll('.exercise-card').forEach(card => card.classList.remove('penalized'));
+        }
+
+        function saveToStorage() { localStorage.setItem('fitnessTrackerDB', JSON.stringify(db)); }
+        function loadFromStorage() { const data = localStorage.getItem('fitnessTrackerDB'); if (data) db = JSON.parse(data); }
+
+        function resetEntireWeek() {
+            if (confirm("¿Quieres borrar todo el progreso, copa, pesos registrados e historial?")) {
+                localStorage.removeItem('fitnessTrackerDB');
+                db = {
+                    height: null, lastCheckedDayNumber: currentDayNum, weightHistory: {},
+                    daysData: { 1: {percentage:0, status:"none", completedIds:[]}, 2: {percentage:0, status:"none", completedIds:[]}, 3: {percentage:0, status:"none", completedIds:[]}, 4: {percentage:0, status:"none", completedIds:[]}, 5: {percentage:0, status:"none", completedIds:[]}, 6: {percentage:0, status:"none", completedIds:[]} },
+                    nextSessionPenalized: false
+                };
+                saveToStorage();
+                location.reload();
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) return; 
+            isRunning = true;
+            countdown = setInterval(() => {
+                if (timeLeft <= 0) {
+                    clearInterval(countdown); 
+                    isRunning = false;
+                    playAlarmSound();
+                    alert(`¡${stateLabel.innerText} concluido!`);
+                    resetTimer(currentTimerDefault);
+                } else {
+                    timeLeft--;
+                    updateTimerVisuals();
+                }
+            }, 1000);
+        }
+
+        function resetTimer(seconds) { 
+            clearInterval(countdown); 
+            isRunning = false; 
+            timeLeft = seconds; 
+            updateTimerVisuals(); 
+        }
+
+        function triggerRest(seconds, labelText) { 
+            currentTimerDefault = seconds;
+            stateLabel.innerText = labelText;
+            resetTimer(seconds); 
+            startTimer(); 
+        }
+
+        function adjustTimer(amount) {
+            timeLeft += amount;
+            if (timeLeft < 0) timeLeft = 0;
+            updateTimerVisuals();
+        }
+
+        function skipTimer() {
+            clearInterval(countdown);
+            isRunning = false;
+            timeLeft = 0;
+            updateTimerVisuals();
+            alert("Descanso omitido. ¡A darle a la siguiente serie!");
+            resetTimer(currentTimerDefault);
+        }
+
+        function updateTimerVisuals() {
+            const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timeLeft % 60).toString().padStart(2, '0');
+            display.textContent = `${mins}:${secs}`;
+        }
+
+        function playAlarmSound() {
+            try {
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = context.createOscillator(); 
+                osc.connect(context.destination);
+                osc.start(); 
+                osc.stop(context.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdwdXNoJywgZnVuY3Rpb24oZSl7fSk7').catch(()=>{});
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
